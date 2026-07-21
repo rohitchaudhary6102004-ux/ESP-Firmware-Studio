@@ -2,18 +2,26 @@ from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QWidget
 from PySide6.QtWidgets import QComboBox
 from PySide6.QtWidgets import QVBoxLayout
+from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QMainWindow
 from PySide6.QtWidgets import QPushButton
-from src.services.port_controller import PortController
+from PySide6.QtWidgets import QProgressBar
+from PySide6.QtWidgets import QTextEdit
+from PySide6.QtWidgets import QLineEdit
+from src.services.device_manager import DeviceManager
+from src.core.esptool.esptool_manager import ESPToolManager
 
 
 class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
+        
+        self.device_manager = DeviceManager()
+        self.esptool = ESPToolManager()
 
         self.setWindowTitle("ESP Firmware Studio V 1.0")
-        self.resize(1200, 700)
+        self.resize(900, 500)
         
         self.build_ui()
         
@@ -22,6 +30,7 @@ class MainWindow(QMainWindow):
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
         
+        
         self.main_layout = QVBoxLayout()
         self.central_widget.setLayout(self.main_layout)
 
@@ -29,23 +38,72 @@ class MainWindow(QMainWindow):
         self.port_combo = QComboBox()
         self.refresh_button = QPushButton("Refresh Ports")
         
+        self.file_label = QLabel("Firmware File")
+
+        self.file_path = QLineEdit()
+        self.file_path.setReadOnly(True)
+        self.file_path.setPlaceholderText("No firmware selected...")
+
+        self.browse_button = QPushButton("Browse Firmware")
+        
+        self.operations_label = QLabel("Firmware Operations")
+
+        self.write_button = QPushButton("Upload Firmware")
+        self.read_button = QPushButton("Read Flash")
+        self.detect_button = QPushButton("Detect Chip")
+        self.erase_button = QPushButton("Erase Flash")
+        
+        self.progress_label = QLabel("Progress")
+
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setValue(0)
+        
+        self.log_label = QLabel("Operation Log")
+
+        self.log_box = QTextEdit()
+        self.log_box.setReadOnly(True)
+
+        self.log_box.append("Ready...")
+                
         self.main_layout.addWidget(self.port_label)
         self.main_layout.addWidget(self.port_combo)
+        self.main_layout.addWidget(self.refresh_button)
+        self.main_layout.addWidget(self.file_label)
+        self.main_layout.addWidget(self.file_path)
+        self.main_layout.addWidget(self.browse_button)
+
+        self.main_layout.addWidget(self.operations_label)
+        self.main_layout.addWidget(self.detect_button)
+        self.main_layout.addWidget(self.read_button)
+        self.main_layout.addWidget(self.write_button)
+        self.main_layout.addWidget(self.erase_button)
+
+        self.main_layout.addWidget(self.progress_label)
+        self.main_layout.addWidget(self.progress_bar)
+
+        self.main_layout.addWidget(self.log_label)
+        self.main_layout.addWidget(self.log_box)
+        
+        self.refresh_button.clicked.connect(self.refresh_ports)
+        self.detect_button.clicked.connect(self.detect_chip)
         
         self.refresh_ports()
-        
-        
     
     def refresh_ports(self):
-        
-        
+
         self.port_combo.clear()
-        self.ports = PortController.get_ports()
-        self.port_combo.addItems(self.ports)
-        
-       
-        self.main_layout.addWidget(self.refresh_button)
-        self.refresh_button.clicked.connect(self.refresh_ports)
-        
-        if not self.ports:
+        self.ports = self.device_manager.get_ports()
+         
+        if self.ports:
+            self.port_combo.addItems(self.ports)
+
+        else:
             self.port_combo.addItem("No COM Port Found")
+            
+    def detect_chip(self):
+
+        port = self.port_combo.currentText()
+        result = self.esptool.detect_chip(port)
+        result = self.esptool.detect_chip(port)
+        print(result.stdout)        
+            

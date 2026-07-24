@@ -5,7 +5,6 @@ from PySide6.QtWidgets import QVBoxLayout
 from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QMainWindow
 from PySide6.QtWidgets import QPushButton
-from PySide6.QtWidgets import QProgressBar
 from PySide6.QtWidgets import QTextEdit
 from PySide6.QtWidgets import QLineEdit
 from PySide6.QtWidgets import QFileDialog
@@ -28,19 +27,60 @@ class MainWindow(QMainWindow):
         self.resize(500, 900)
         
         self.build_ui()
+        self.operation_running = False
         
     def build_ui(self):
         
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
         
-        
         self.main_layout = QVBoxLayout()
         self.central_widget.setLayout(self.main_layout)
-
+        
+        # COM PORT
+        
         self.port_label = QLabel("COM PORT")
         self.port_combo = QComboBox()
+        self.port_combo.setFixedWidth(180)
+        
+        # BAUD RATE
+        
+        self.baud_label = QLabel("BAUD RATE")
+        self.baud_combo = QComboBox()
+        self.baud_combo.setFixedWidth(180)
+        
+        self.baud_combo.addItems([
+                    "9600",
+                    "19200",
+                    "57600",
+                    "115200",
+                    "230400",
+                    "460800",
+                    "921600",
+                    "1500000",
+                    "2000000"
+                ])
+        
+        self.baud_combo.setCurrentText("921600")
+        
+        # REFRESH BUTTON
+        
         self.refresh_button = QPushButton("Refresh Ports")
+        
+        # COM + BAUD LAYOUT
+        
+        port_layout = QVBoxLayout()
+        port_layout.addWidget(self.port_label)
+        port_layout.addWidget(self.port_combo)
+        
+        baud_layout = QVBoxLayout()
+        baud_layout.addWidget(self.baud_label)
+        baud_layout.addWidget(self.baud_combo)
+        
+        row_layout = QHBoxLayout()
+        row_layout.addLayout(port_layout)
+        row_layout.addSpacing(20)
+        row_layout.addLayout(baud_layout)
         
         self.file_label = QLabel("Firmware File")
 
@@ -57,21 +97,19 @@ class MainWindow(QMainWindow):
         self.detect_button = QPushButton("Detect Chip")
         self.erase_button = QPushButton("Erase Flash")
         
-        self.progress_label = QLabel("Progress")
-
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setValue(0)
-        
         self.log_label = QLabel("Operation Log")
+        
+        self.log_action_button = QPushButton("Clear Log")
 
         self.log_box = QTextEdit()
         self.log_box.setReadOnly(True)
 
         self.log_box.append("Ready...")
+        
+        # self.worker.success.connect(self.detect_finished)
                 
         self.main_layout.addWidget(self.refresh_button)
-        self.main_layout.addWidget(self.port_label)
-        self.main_layout.addWidget(self.port_combo)
+        self.main_layout.addLayout(row_layout)
         self.main_layout.addWidget(self.file_label)
         self.main_layout.addWidget(self.file_path)
         self.main_layout.addWidget(self.browse_button)
@@ -82,16 +120,18 @@ class MainWindow(QMainWindow):
         self.main_layout.addWidget(self.detect_button)
         self.main_layout.addWidget(self.erase_button)
 
-        self.main_layout.addWidget(self.progress_label)
-        self.main_layout.addWidget(self.progress_bar)
-
         self.main_layout.addWidget(self.log_label)
         self.main_layout.addWidget(self.log_box)
+        
+        self.main_layout.addWidget(self.log_action_button)
         
         self.refresh_button.clicked.connect(self.refresh_ports)
         self.detect_button.clicked.connect(self.detect_chip)
         self.browse_button.clicked.connect(self.browse_firmware)
         self.read_button.clicked.connect(self.recover_bin)
+        self.log_action_button.clicked.connect(self.log_action)
+        self.erase_button.clicked.connect(self.erase_flash)
+        self.write_button.clicked.connect(self.write_firmware)
         
         self.refresh_ports()
     
@@ -109,11 +149,12 @@ class MainWindow(QMainWindow):
     def detect_chip(self):
 
         port = self.port_combo.currentText()
+        baud = int(self.baud_combo.currentText())
         self.add_log("Detecting chip...")
         self.thread = QThread()
         self.worker = FirmwareWorker()
         self.worker.moveToThread(self.thread)
-        self.worker.set_task( self.esptool.detect_chip, port )
+        self.worker.set_task( self.esptool.detect_chip, port, baud )
         self.thread.started.connect(self.worker.run)
         self.worker.log.connect(self.add_log)
         self.worker.success.connect(self.add_log)
@@ -121,6 +162,10 @@ class MainWindow(QMainWindow):
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.finished.connect(self.operation_finished)
+        
+        self.operation_running = True
+        self.log_action_button.setText("Cancel Operation")
 
         self.thread.start() 
         
@@ -133,37 +178,147 @@ class MainWindow(QMainWindow):
             self.add_log(f"Firmware Selected : {file_path}")  
             
     def add_log(self, message):
-
         current_time = datetime.now().strftime("%H:%M:%S")
         self.log_box.append(f"[{current_time}] {message}") 
         
     def recover_bin(self):
-
         file_path, _ = QFileDialog.getSaveFileName( self, "Save Firmware", "recovered_bin.bin", "Binary Files (*.bin)" )
-
         if not file_path:
             return   
         
         port = self.port_combo.currentText()
+        baud = int(self.baud_combo.currentText())
         self.add_log("Recovering application...")
         
         self.thread = QThread()
         self.worker = FirmwareWorker()
         self.worker.moveToThread(self.thread)
-        self.worker.set_task( self.esptool.recover_application, port, file_path)
+        self.worker.set_task( self.esptool.recover_application, port, baud, file_path)
         self.thread.started.connect(self.worker.run)
         self.worker.success.connect(self.add_log)
         self.worker.error.connect(self.add_log)
         self.worker.finished.connect(self.thread.quit)
         self.worker.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.finished.connect(self.operation_finished)
+        
+        self.operation_running = True
+        self.log_action_button.setText("Cancel Operation")
         
         self.thread.start()
         
         self.worker.log.connect(self.add_log)
+   
+    def analyze_device(self):
+        port = self.port_combo.currentText()
+        self.add_log("Analyzing Device...")
+        self.start_worker(
+            self.esptool.analyze_device,
+            port,
+            self.device_detected
+        )        
         
+    def device_detected(self, partition):
+
+        if partition is None:
+
+            self.add_log("Partition not found.")
+            return
+
+        self.device.app_offset = partition["offset"]
+        self.device.app_size = partition["size"]
+
+        self.add_log(f"Application Offset : {hex(self.device.app_offset)}")
+        self.add_log(f"Application Size   : {hex(self.device.app_size)}")        
             
-            
-            
-                    
+    def log_action(self):
+        if self.operation_running:
+            self.cancel_operation()
+
+        else:
+            self.log_box.clear()
+            self.add_log("Ready...")        
+                        
+    def operation_finished(self):
+
+        self.operation_running = False
+        self.log_action_button.setText("Clear Log")    
+        
+    def cancel_operation(self):
+        self.add_log("Cancelling operation...")
+        self.esptool.cancel_operation()    
+        
+    def erase_flash(self):
+        port = self.port_combo.currentText()
+        baud = int(self.baud_combo.currentText())
+
+        self.add_log("Erasing flash...")
+
+        self.thread = QThread()
+        self.worker = FirmwareWorker()
+        self.worker.moveToThread(self.thread)
+
+        self.worker.set_task(
+            self.esptool.erase_flash,
+            port,
+            baud
+        )
+
+        self.thread.started.connect(self.worker.run)
+
+        self.worker.log.connect(self.add_log)
+        self.worker.success.connect(self.add_log)
+        self.worker.error.connect(self.add_log)
+
+        self.worker.finished.connect(self.thread.quit)
+        self.worker.finished.connect(self.worker.deleteLater)
+        self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.finished.connect(self.operation_finished)
+
+        self.operation_running = True
+        self.log_action_button.setText("Cancel Operation")
+
+        self.thread.start()   
+        
+    def write_firmware(self):
+
+        firmware = self.file_path.text().strip()
+
+        if not firmware:
+            self.add_log("Please select a firmware file.")
+            return
+
+        port = self.port_combo.currentText()
+        baud = int(self.baud_combo.currentText())
+
+        self.add_log("Writing firmware...")
+
+        self.thread = QThread()
+        self.worker = FirmwareWorker()
+        self.worker.moveToThread(self.thread)
+
+        self.worker.set_task(
+            self.esptool.write_firmware,
+            port,
+            baud,
+            firmware
+        )
+
+        self.thread.started.connect(self.worker.run)
+
+        self.worker.log.connect(self.add_log)
+        self.worker.success.connect(self.add_log)
+        self.worker.error.connect(self.add_log)
+
+        self.worker.finished.connect(self.thread.quit)
+        self.worker.finished.connect(self.worker.deleteLater)
+        self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.finished.connect(self.operation_finished)
+
+        self.operation_running = True
+        self.log_action_button.setText("Cancel Operation")
+
+        self.thread.start()                
+                            
+                        
                     

@@ -26,11 +26,13 @@ class FirmwareWorker(QObject):
     def run(self):
 
         try:
-            success = self.operation( *self.args, callback=self.log.emit )
+            success = self.operation(
+                *self.args,
+                callback=self.log.emit
+            )
 
             if success:
                 self.success.emit("Operation completed successfully.")
-
             else:
                 self.error.emit("Operation failed.")
 
@@ -39,4 +41,3 @@ class FirmwareWorker(QObject):
 
         finally:
             self.finished.emit()
-        

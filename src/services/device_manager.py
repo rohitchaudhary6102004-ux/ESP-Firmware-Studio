@@ -6,7 +6,6 @@ class DeviceManager:
         pass
 
     def get_ports(self):
-
         ports = []
         available_ports = serial.tools.list_ports.comports()
         for port in available_ports:

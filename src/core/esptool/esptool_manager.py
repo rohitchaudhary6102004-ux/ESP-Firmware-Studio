@@ -1,36 +1,32 @@
-import subprocess
-import sys
-import tempfile
 import os
+import sys
+import time
+import tempfile
+import subprocess
 from pathlib import Path
-from esptool.bin_image import LoadFirmwareImage
+from src.core.parser.flash_parser import FlashParser
+
 
 class ESPToolManager:
 
     def __init__(self):
         self.process = None
-        
+        self.partitions = []
         self.base_path = Path(__file__).resolve().parents[3]
-
         self.resources_path = self.base_path / "resources" / "esp32"
-
         self.bootloader = self.resources_path / "a_0x1000.bin"
-        self.partitions = self.resources_path / "b_0x8000.bin"
+        self.partitions_table = self.resources_path / "b_0x8000.bin"
         self.boot_app0 = self.resources_path / "d_0xe000.bin"
         
     def run_command(self, command, callback=None):
-
+        time.sleep(0.3)
         self.process = subprocess.Popen( command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1 )
-        
         for line in self.process.stdout:
             if self.process is None:
                 break
             line = line.strip()
 
-            if not line:
-                continue
-
-            if callback:
+            if line and callback:
                 callback(line)
 
         process = self.process
@@ -38,100 +34,111 @@ class ESPToolManager:
             return False
 
         process.wait()
+        try:
+            process.stdout.close()
+        except:
+            pass    
+        time.sleep(1)
         success = process.returncode == 0
         if self.process is process:
             self.process = None
         return success
     
-    def detect_chip(self, port, baud, callback=None):
+    def analyze_device(self, port, baud, callback=None):
 
-        command = [ sys.executable, "-m", "esptool", "--chip", "esp32", "--port", port, "--baud", str(baud), "chip-id" ]
-        return self.run_command(command, callback)
-    
-    def recover_application(self, port, baud, output_file, callback=None):
-        temp_file = os.path.join(tempfile.gettempdir(), "esp_temp.bin")
+        backup_file = os.path.join(tempfile.gettempdir(), "esp_backup.bin")
 
-        # Stage 1 : Read temporary 2MB
+        # Detect Chip
         command = [
             sys.executable,
-            "-m",
-            "esptool",
-            "--chip",
-            "esp32",
-            "--port",
-            port,
-            "--baud",
-            str(baud),
-            "read-flash",
-            "0x10000",
-            "0x200000",
-            temp_file
+            "-m", "esptool",
+            "--chip", "esp32",
+            "--port", port,
+            "--baud", str(baud),
+            "chip-id"
         ]
 
         if not self.run_command(command, callback):
             return False
+        
+        time.sleep(2)
 
-        # Detect actual firmware size
-        try:
-            
-            image_size = self.get_image_size(temp_file)
-            callback(f"Calculated Size : {image_size}")
-            callback(f"Hex : {hex(image_size)}")
-            
-        except Exception as e:
-            if callback:
-                callback(f"Image Parse Error : {e}") 
-            
-            if os.path.exists(temp_file):
-                os.remove(temp_file)       
+        # Read Partition Table
+        command = [
+            sys.executable,
+            "-m", "esptool",
+            "--chip", "esp32",
+            "--port", port,
+            "--baud", str(baud),
+            "read-flash", "0x8000", "0x1000",
+            backup_file
+        ]
+
+        if not self.run_command(command, callback):
+            return False
+        
+        time.sleep(0.5)
+
+        parser = FlashParser(backup_file)
+
+        self.partitions = parser.load()
 
         if callback:
-            callback(f"Detected Firmware Size : {image_size} bytes")
-        import shutil
+            callback("")
+            callback("========== PARTITIONS ==========")
 
-        shutil.copy(temp_file, output_file)
-        os.remove(temp_file)
-
-        callback("Temporary firmware copied (2MB test).")
+        for p in self.partitions:
+            if callback:
+                callback(
+                    f"{p['name']} | Offset : {hex(p['offset'])} | Size : {hex(p['size'])}"
+                )
 
         return True
-
-        # os.remove(temp_file)
-
-        # Stage 2 : Recover only required bytes
-        # command = [
-        #     sys.executable,
-        #     "-m",
-        #     "esptool",
-        #     "--chip",
-        #     "esp32",
-        #     "--port",
-        #     port,
-        #     "--baud",
-        #     str(baud),
-        #     "read-flash",
-        #     "0x10000",
-        #     hex(image_size),
-        #     output_file
-        # ]
-
-        # return self.run_command(command, callback)
     
-    def get_image_size(self, firmware_file):
-        img = LoadFirmwareImage("esp32", firmware_file)
+    def recover_application(self, port, baud, output_file, selected_partitions, callback=None):
+        partitions = self.partitions
 
-        size = 24  # Image Header
+        if not partitions:
+            if callback:
+                callback("Please analyze device first.")
+            return False
 
-        for segment in img.segments:
-            size += 8                  # Segment Header
-            size += len(segment.data)  # Segment Data
+        # Recover only NVS and APP0
+        for p in partitions:
 
-        size += 1  # Checksum
+            if p["name"] not in selected_partitions:
+                continue
 
-        if getattr(img, "append_digest", False):
-            size += 32  # SHA256 Digest
+            filename = f"{p["name"]}_{hex(p["offset"])}.bin"
 
-        return size
+            os.makedirs(output_file, exist_ok=True)
+            save_path = os.path.join(output_file, filename)
+
+            command = [
+                sys.executable,
+                "-m", "esptool",
+                "--chip", "esp32",
+                "--port", port,
+                "--baud", str(baud),
+                "read-flash", hex(p["offset"]), hex(p["size"]),
+                save_path
+            ]
+
+            if callback:
+                callback(
+                    f"Recovering {filename} "
+                    f"({hex(p['offset'])} - {hex(p['size'])})"
+                )
+
+            if not self.run_command(command, callback):
+                return False
+            
+            time.sleep(2)
+
+        if callback:
+            callback("Recovery completed successfully.")
+
+        return True
     
     def cancel_operation(self):
         process = self.process
@@ -153,8 +160,7 @@ class ESPToolManager:
 
         command = [
             sys.executable,
-            "-m",
-            "esptool",
+            "-m", "esptool",
             "--chip", "esp32",
             "--port", port,
             "--baud", str(baud),
@@ -168,20 +174,19 @@ class ESPToolManager:
         command = [
 
             sys.executable,
-            "-m",
-            "esptool",
+            "-m", "esptool",
             "--chip", "esp32",
             "--port", port,
             "--baud", str(baud),
-            "--before", "default_reset",
-            "--after", "hard_reset",
+            "--before", "default-reset",
+            "--after", "hard-reset",
             "write-flash",
             "-z",
             "--flash-mode", "dio",
             "--flash-freq", "80m",
             "--flash-size", "4MB",
             "0x1000", str(self.bootloader),
-            "0x8000", str(self.partitions),
+            "0x8000", str(self.partitions_table),
             "0xe000", str(self.boot_app0),
             "0x10000", str(firmware_file)
 

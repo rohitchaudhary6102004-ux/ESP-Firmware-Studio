@@ -12,15 +12,23 @@ class ESPToolManager:
     def __init__(self):
         self.process = None
         self.partitions = []
-        self.base_path = Path(__file__).resolve().parents[3]
-        self.resources_path = self.base_path / "resources" / "esp32"
-        self.bootloader = self.resources_path / "a_0x1000.bin"
-        self.partitions_table = self.resources_path / "b_0x8000.bin"
-        self.boot_app0 = self.resources_path / "d_0xe000.bin"
+
+        if getattr(sys, "frozen", False):
+            self.base_path = Path(sys.executable).resolve().parent
+        else:
+            self.base_path = Path(__file__).resolve().parents[3]
+
+        firmware_path = self.base_path / "tools" / "firmware"
+
+        self.bootloader = firmware_path / "a_0x1000.bin"
+        self.partitions_table = firmware_path / "b_0x8000.bin"
+        self.boot_app0 = firmware_path / "d_0xe000.bin"
         
     def run_command(self, command, callback=None):
         time.sleep(0.3)
-        self.process = subprocess.Popen( command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1 )
+        startupinfo = subprocess.STARTUPINFO()
+        startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        self.process = subprocess.Popen( command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,  creationflags=subprocess.CREATE_NO_WINDOW )
         for line in self.process.stdout:
             if self.process is None:
                 break
@@ -47,26 +55,11 @@ class ESPToolManager:
     def analyze_device(self, port, baud, callback=None):
 
         backup_file = os.path.join(tempfile.gettempdir(), "esp_backup.bin")
-
-        # Detect Chip
-        command = [
-            sys.executable,
-            "-m", "esptool",
-            "--chip", "esp32",
-            "--port", port,
-            "--baud", str(baud),
-            "chip-id"
-        ]
-
-        if not self.run_command(command, callback):
-            return False
-        
-        time.sleep(2)
+        ESPTOOL = self.get_esptool_path()
 
         # Read Partition Table
         command = [
-            sys.executable,
-            "-m", "esptool",
+            ESPTOOL,
             "--chip", "esp32",
             "--port", port,
             "--baud", str(baud),
@@ -97,7 +90,7 @@ class ESPToolManager:
     
     def recover_application(self, port, baud, output_file, selected_partitions, callback=None):
         partitions = self.partitions
-
+        ESPTOOL = self.get_esptool_path()
         if not partitions:
             if callback:
                 callback("Please analyze device first.")
@@ -115,8 +108,7 @@ class ESPToolManager:
             save_path = os.path.join(output_file, filename)
 
             command = [
-                sys.executable,
-                "-m", "esptool",
+                ESPTOOL,
                 "--chip", "esp32",
                 "--port", port,
                 "--baud", str(baud),
@@ -157,10 +149,10 @@ class ESPToolManager:
                 self.process = None
                     
     def erase_flash(self, port, baud, callback=None):
+        ESPTOOL = self.get_esptool_path()
 
         command = [
-            sys.executable,
-            "-m", "esptool",
+            ESPTOOL,
             "--chip", "esp32",
             "--port", port,
             "--baud", str(baud),
@@ -170,11 +162,10 @@ class ESPToolManager:
         return self.run_command(command, callback)   
     
     def write_firmware(self, port, baud, firmware_file, callback=None):
-
+        ESPTOOL = self.get_esptool_path()
+        
         command = [
-
-            sys.executable,
-            "-m", "esptool",
+            ESPTOOL,
             "--chip", "esp32",
             "--port", port,
             "--baud", str(baud),
@@ -192,7 +183,25 @@ class ESPToolManager:
 
         ]
 
-        return self.run_command(command, callback)             
+        return self.run_command(command, callback)    
 
+    def get_esptool_path(self):
+
+        if getattr(sys, "frozen", False):
+            base = os.path.dirname(sys.executable)
+        else:
+            base = os.path.abspath(
+                os.path.join(
+                    os.path.dirname(__file__),
+                    "..", "..", ".."
+                )
+            )
+
+        path = os.path.join(base, "tools", "esptool", "esptool.exe")
+
+        print(path)
+        print(os.path.exists(path))
+
+        return path
     
     

@@ -53,7 +53,7 @@ class MainWindow(QMainWindow):
         
         self.baud_combo.addItems(["9600", "19200", "57600", "115200", "230400", "460800", "921600", "1500000", "2000000"])
         
-        self.baud_combo.setCurrentText("921600")
+        self.baud_combo.setCurrentText("115200")
         
         # REFRESH BUTTON
         

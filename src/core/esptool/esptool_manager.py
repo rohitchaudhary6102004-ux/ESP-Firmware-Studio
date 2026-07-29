@@ -1,9 +1,11 @@
 import os
 import sys
 import time
+import shutil
 import tempfile
 import subprocess
 from pathlib import Path
+from esptool.bin_image import LoadFirmwareImage
 from src.core.parser.flash_parser import FlashParser
 
 
@@ -25,7 +27,6 @@ class ESPToolManager:
         self.boot_app0 = firmware_path / "d_0xe000.bin"
         
     def run_command(self, command, callback=None):
-        time.sleep(0.3)
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         self.process = subprocess.Popen( command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,  creationflags=subprocess.CREATE_NO_WINDOW )
@@ -46,7 +47,7 @@ class ESPToolManager:
             process.stdout.close()
         except:
             pass    
-        time.sleep(1)
+        
         success = process.returncode == 0
         if self.process is process:
             self.process = None
@@ -70,7 +71,6 @@ class ESPToolManager:
         if not self.run_command(command, callback):
             return False
         
-        time.sleep(0.5)
 
         parser = FlashParser(backup_file)
 
@@ -90,13 +90,11 @@ class ESPToolManager:
     
     def recover_application(self, port, baud, output_file, selected_partitions, callback=None):
         partitions = self.partitions
-        ESPTOOL = self.get_esptool_path()
         if not partitions:
             if callback:
                 callback("Please analyze device first.")
             return False
 
-        # Recover only NVS and APP0
         for p in partitions:
 
             if p["name"] not in selected_partitions:
@@ -105,30 +103,53 @@ class ESPToolManager:
             filename = f"{p["name"]}_{hex(p["offset"])}.bin"
 
             os.makedirs(output_file, exist_ok=True)
-            save_path = os.path.join(output_file, filename)
+            
+            
+            time.sleep(5)
+            
+            import tempfile
 
+            temp_dir = os.path.join(tempfile.gettempdir(), "ESPFirmwareStudio")
+            os.makedirs(temp_dir, exist_ok=True)
+            temp_path = os.path.join(temp_dir, f"{p['name']}_temp.bin")
+            save_path = os.path.join(output_file, filename)
+            callback(f"{p['name']} " f"{hex(p['offset'])} " f"{hex(p['size'])}")
+            
+            ESPTOOL = self.get_esptool_path()
             command = [
                 ESPTOOL,
                 "--chip", "esp32",
                 "--port", port,
                 "--baud", str(baud),
                 "read-flash", hex(p["offset"]), hex(p["size"]),
-                save_path
+                temp_path
             ]
-
             if callback:
-                callback(
-                    f"Recovering {filename} "
-                    f"({hex(p['offset'])} - {hex(p['size'])})"
-                )
-
+                callback(f"Recovering {filename} "
+                         f"({hex(p['offset'])} - {hex(p['size'])})")
+            
             if not self.run_command(command, callback):
                 return False
             
-            time.sleep(2)
-
+            try:
+                if p["name"] in ["app00", "factory", "app01"]:
+                    image = LoadFirmwareImage("esp32", temp_path)
+                    actual_size = image.data_length
+                    if image.append_digest:
+                        actual_size += 32
+                with open(temp_path, "rb") as src:
+                    with open(save_path, "wb") as dst:
+                        dst.write(src.read(actual_size))  
+                
+            except Exception:
+                shutil.copy(temp_path, save_path)    
+            
+            finally:
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
+            
         if callback:
-            callback("Recovery completed successfully.")
+            callback("Recovery completed successfully.")   
 
         return True
     

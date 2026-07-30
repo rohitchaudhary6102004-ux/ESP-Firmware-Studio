@@ -132,7 +132,7 @@ class ESPToolManager:
                 return False
             
             try:
-                if p["name"] in ["app00", "factory", "app01"]:
+                if p["name"] in ["app0", "factory", "app1"]:
                     image = LoadFirmwareImage("esp32", temp_path)
                     actual_size = image.data_length
                     if image.append_digest:

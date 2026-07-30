@@ -1,0 +1,486 @@
+
+
+/* ===========================
+   ESP Firmware Studio Theme
+   =========================== */
+
+QMainWindow {
+    background-color: #1A1D24;
+}
+
+
+/* ---------- Labels ---------- */
+
+QLabel {
+    color: #ECECEC;
+    font-size: 11pt;
+    font-family: "Segoe UI";
+}
+
+
+/* ---------- GroupBox ---------- */
+
+QGroupBox {
+    color: #F0F0F0;
+    font-size: 11pt;
+    font-weight: bold;
+
+    border: 1px solid #323844;
+    border-radius: 10px;
+
+    margin-top: 14px;
+    padding: 12px;
+
+    background-color: #22262E;
+}
+
+QGroupBox::title {
+
+    subcontrol-origin: margin;
+    left: 12px;
+
+    padding: 0px 6px;
+
+    color: #4EA3FF;
+}
+
+
+/* ---------- Buttons ---------- */
+
+QPushButton {
+
+    background-color: #2B303B;
+
+    color: white;
+
+    border: 1px solid #404654;
+
+    border-radius: 10px;
+
+    min-height: 42px;
+
+    font-family: "Segoe UI";
+
+    font-size: 10.5pt;
+
+    font-weight: 600;
+
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+QPushButton:hover {
+
+    background-color: #363D49;
+
+    border: 1px solid #58A6FF;
+}
+
+QPushButton:pressed {
+
+    background-color: #232830;
+
+    padding-top: 1px;
+}
+
+QPushButton:disabled {
+
+    background-color: #262A32;
+
+    color: #777;
+
+    border: 1px solid #333;
+}
+
+QPushButton:hover {
+
+    background-color: #3A4250;
+
+    border: 1px solid #5DA9FF;
+}
+
+QPushButton:pressed {
+
+    background-color: #1F232B;
+}
+
+
+/* ---------- ComboBox ---------- */
+
+QComboBox {
+
+    background: #2C313C;
+
+    color: white;
+
+    border: 1px solid #4A5568;
+
+    border-radius: 10px;
+
+    padding-left: 12px;
+
+    min-height: 38px;
+
+    font-size: 10.5pt;
+}
+
+QComboBox:hover{
+
+    border:1px solid #58A6FF;
+}
+
+QComboBox:focus{
+
+    border:2px solid #58A6FF;
+}
+
+QComboBox::drop-down{
+
+    border:none;
+
+    width:32px;
+}
+
+QComboBox::down-arrow{
+
+    image:none;
+}
+
+/* ---------- Line Edit ---------- */
+
+QLineEdit{
+
+    background: #2b313d;
+
+    color:white;
+
+    border:1px solid #4A5568;
+
+    border-radius:10px;
+
+    min-height:38px;
+
+    padding-left:12px;
+
+    font-size:10.5pt;
+}
+
+QLineEdit:hover{
+
+    border:1px solid #58A6FF;
+}
+
+QLineEdit:focus{
+
+    border:2px solid #58A6FF;
+}
+
+QLineEdit::placeholder{
+
+    color:#8B949E;
+}
+
+
+/* ---------- Operation Log ---------- */
+
+QPlainTextEdit{
+
+    background:#11151B;
+
+    color:#E6EDF3;
+
+    border:1px solid #30363D;
+
+    border-radius:10px;
+
+    padding:10px;
+
+    selection-background-color:#2F81F7;
+
+    font-family:"Consolas";
+
+    font-size:10pt;
+
+    line-height:120%;
+}
+
+/* ---------- ScrollBar ---------- */
+
+QScrollBar:vertical{
+
+    background:#11151B;
+
+    width:11px;
+
+    margin:4px;
+
+    border-radius:5px;
+}
+
+QScrollBar::handle:vertical{
+
+    background:#4B5563;
+
+    border-radius:5px;
+
+    min-height:35px;
+}
+
+QScrollBar::handle:vertical:hover{
+
+    background:#58A6FF;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical{
+
+    height:0px;
+}
+
+
+/* ---------- CheckBox ---------- */
+
+QCheckBox {
+
+    color: white;
+
+    spacing: 8px;
+
+    font-size: 10pt;
+}
+
+QCheckBox::indicator {
+
+    width: 16px;
+
+    height: 16px;
+}
+
+
+/* ---------- ToolTip ---------- */
+
+QToolTip {
+
+    background-color: #2C313C;
+
+    color: white;
+
+    border: 1px solid #5DA9FF;
+
+    padding: 5px;
+}
+
+/* ---------- Write ---------- */
+
+QPushButton#writeButton{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #182746,
+        stop:1 #1D2D52
+    );
+
+    border:1px solid #16305D;
+
+    color:white;
+
+    border-radius:10px;
+
+    min-height:30px;
+
+    font-size:11pt;
+
+    font-weight:600;
+}
+
+QPushButton#writeButton:hover{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #213866,
+        stop:1 #27406F
+    );
+}
+
+
+/* ---------- Recover ---------- */
+
+QPushButton#recoverButton{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #12311F,
+        stop:1 #184528
+    );
+
+    border:1px solid #153724;
+
+    color:white;
+
+    border-radius:10px;
+
+    min-height:30px;
+
+    font-size:11pt;
+
+    font-weight:600;
+}
+
+QPushButton#recoverButton:hover{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #184528,
+        stop:1 #205A34
+    );
+}
+
+
+/* ---------- Analyze ---------- */
+
+QPushButton#analyzeButton{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #30214A,
+        stop:1 #39295A
+    );
+
+    border:1px solid #24224D;
+
+    color:white;
+
+    border-radius:10px;
+
+    min-height:30px;
+
+    font-size:11pt;
+
+    font-weight:600;
+}
+
+QPushButton#analyzeButton:hover{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #443066,
+        stop:1 #513A77
+    );
+}
+
+
+
+/* ---------- Erase ---------- */
+
+QPushButton#eraseButton{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #4A2C10,
+        stop:1 #5A3515
+    );
+
+    border:1px solid #422F1D;
+
+    color:white;
+
+    border-radius:10px;
+
+    min-height:30px;
+
+    font-size:11pt;
+
+    font-weight:600;
+}
+
+QPushButton#eraseButton:hover{
+
+    background:qlineargradient(
+        x1:0,y1:0,
+        x2:1,y2:0,
+        stop:0 #603915,
+        stop:1 #74461A
+    );
+}
+
+/* ---------- Browse ---------- */
+
+QPushButton#browseButton {
+    background-color: #2b313d;
+    color: #0c91f7;
+    border: 1px solid #3d4454;
+    border-radius: 10px;
+    min-height: 20px;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px;
+}
+
+QPushButton#browseButton:hover {
+    background-color: #323949;
+}
+
+QPushButton#browseButton:pressed {
+    background-color: #252b36;
+}
+
+/* ---------- Refresh ---------- */
+
+QPushButton#refreshButton {
+    background-color: #2b313d;
+    color: #58b6ff;
+    border: 1px solid #3d4454;
+    border-radius: 10px;
+    min-height: 20px;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px;
+}
+
+QPushButton#refreshButton:hover {
+    background-color: #333b49;
+}
+
+QPushButton#refreshButton:pressed {
+    background-color: #252b36;
+}
+
+/* ---------- Clear Log ---------- */
+
+QPushButton#clearButton {
+
+    background-color: #2B303B;
+
+    color: #F87171;
+
+    border: 1px solid #404654;
+
+    border-radius: 10px;
+
+    min-height: 30px;
+
+    font-size: 11pt;
+
+    font-weight: 600;
+}
+
+QPushButton#clearButton:hover {
+
+    background-color: #363D49;
+
+    color: #FF8A8A;
+
+    border: 1px solid #4B5563;
+}
+
+QPushButton#clearButton:pressed {
+
+    background-color: #232830;
+}

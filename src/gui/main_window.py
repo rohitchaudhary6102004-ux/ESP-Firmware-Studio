@@ -1,4 +1,7 @@
 from datetime import datetime
+from PySide6.QtGui import QIcon
+from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QSize
 from PySide6.QtCore import QThread
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QWidget
@@ -100,6 +103,25 @@ class MainWindow(QMainWindow):
 
         self.log_box.append("Ready...")
                 
+        self.refresh_button.setIcon(QIcon("resources/icons/refresh.svg"))
+        self.refresh_button.setIconSize(QSize(20,20))         
+        self.write_button.setIcon(QIcon("resources/icons/upload.svg"))
+        self.write_button.setIconSize(QSize(20,20))         
+        self.read_button.setIcon(QIcon("resources/icons/download.svg"))
+        self.read_button.setIconSize(QSize(20,20))         
+        self.analyze_button.setIcon(QIcon("resources/icons/search.svg"))
+        self.analyze_button.setIconSize(QSize(20,20))         
+        self.erase_button.setIcon(QIcon("resources/icons/erase.svg"))
+        self.erase_button.setIconSize(QSize(20,20))         
+        self.browse_button.setIcon(QIcon("resources/icons/folder.svg"))
+        self.browse_button.setIconSize(QSize(20,20))         
+        self.log_action_button.setIcon(QIcon("resources/icons/clear.svg"))
+        self.log_action_button.setIconSize(QSize(20,20))       
+        # self.port_combo.itemIcon(QIcon("resources/icons/comport.svg"))
+        # self.port_combo.itemIconSize(QSize(20,20))       
+        
+           
+                
         self.main_layout.addWidget(self.refresh_button)
         self.main_layout.addLayout(row_layout)
         self.main_layout.addWidget(self.file_label)
@@ -126,6 +148,14 @@ class MainWindow(QMainWindow):
         self.log_action_button.clicked.connect(self.log_action)
         self.erase_button.clicked.connect(self.erase_flash)
         self.write_button.clicked.connect(self.write_firmware)
+        
+        self.write_button.setObjectName("writeButton")
+        self.read_button.setObjectName("recoverButton")
+        self.analyze_button.setObjectName("analyzeButton")
+        self.erase_button.setObjectName("eraseButton")
+        self.browse_button.setObjectName("browseButton")
+        self.refresh_button.setObjectName("refreshButton")
+        self.log_action_button.setObjectName("clearButton")
         
         self.refresh_ports()
     

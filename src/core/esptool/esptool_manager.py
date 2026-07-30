@@ -12,6 +12,7 @@ from src.core.parser.flash_parser import FlashParser
 class ESPToolManager:
 
     def __init__(self):
+        self.chip = "esp32"
         self.process = None
         self.partitions = []
 
@@ -20,24 +21,40 @@ class ESPToolManager:
         else:
             self.base_path = Path(__file__).resolve().parents[3]
 
-        firmware_path = self.base_path / "tools" / "firmware"
+    def get_firmware_files(self):
+        firmware_path = self.base_path / "tools" / "firmware" / self.chip
 
-        self.bootloader = firmware_path / "a_0x1000.bin"
-        self.partitions_table = firmware_path / "b_0x8000.bin"
-        self.boot_app0 = firmware_path / "d_0xe000.bin"
+        if self.chip == "esp32":
+            return {
+                "bootloader": firmware_path / "a_0x1000.bin",
+                "partition": firmware_path / "b_0x8000.bin",
+                "boot_app0": firmware_path / "d_0xe000.bin"
+            }
+
+        elif self.chip == "esp32s3":
+            return {
+                "bootloader": firmware_path / "a_0x000.bin",
+                "partition": firmware_path / "b_0x8000.bin"
+            }
+        else:
+            raise ValueError(f"Unsupported chip: {self.chip}")    
         
-    def run_command(self, command, callback=None):
+    def run_command(self, command, callback=None, capture=False):
+       
         startupinfo = subprocess.STARTUPINFO()
         startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         self.process = subprocess.Popen( command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,  creationflags=subprocess.CREATE_NO_WINDOW )
+        output = []
         for line in self.process.stdout:
             if self.process is None:
                 break
             line = line.strip()
+            if capture:
+                output.append(line)
 
             if line and callback:
                 callback(line)
-
+        
         process = self.process
         if process is None:
             return False
@@ -51,17 +68,43 @@ class ESPToolManager:
         success = process.returncode == 0
         if self.process is process:
             self.process = None
+        if capture:
+            return success, "\n".join(output)    
         return success
     
     def analyze_device(self, port, baud, callback=None):
-
         backup_file = os.path.join(tempfile.gettempdir(), "esp_backup.bin")
         ESPTOOL = self.get_esptool_path()
+        
+        command = [
+            ESPTOOL,
+            "--port", port,
+            "chip-id"
+        ]
+        
+        success, output = self.run_command(command, callback, capture=True)
+        if not success:
+            return False
+               
+        if "ESP32-S3" in output:
+            self.chip = "esp32s3"
+        
+        elif "ESP32-C3" in output:
+            self.chip = "esp32c3"
+        
+        elif "ESP32-S2" in output:
+            self.chip = "esp32s2"
+        
+        else:
+            self.chip = "esp32"
+            
+        if callback:
+            callback(f"Detected Chip : {self.chip.upper()}")     
 
         # Read Partition Table
         command = [
             ESPTOOL,
-            "--chip", "esp32",
+            "--chip", self.chip,
             "--port", port,
             "--baud", str(baud),
             "read-flash", "0x8000", "0x1000",
@@ -118,7 +161,7 @@ class ESPToolManager:
             ESPTOOL = self.get_esptool_path()
             command = [
                 ESPTOOL,
-                "--chip", "esp32",
+                "--chip", self.chip,
                 "--port", port,
                 "--baud", str(baud),
                 "read-flash", hex(p["offset"]), hex(p["size"]),
@@ -133,7 +176,7 @@ class ESPToolManager:
             
             try:
                 if p["name"] in ["app0", "factory", "app1"]:
-                    image = LoadFirmwareImage("esp32", temp_path)
+                    image = LoadFirmwareImage(self.chip, temp_path)
                     actual_size = image.data_length
                     if image.append_digest:
                         actual_size += 32
@@ -174,7 +217,7 @@ class ESPToolManager:
 
         command = [
             ESPTOOL,
-            "--chip", "esp32",
+            "--chip", self.chip,
             "--port", port,
             "--baud", str(baud),
             "erase_flash"
@@ -183,26 +226,47 @@ class ESPToolManager:
         return self.run_command(command, callback)   
     
     def write_firmware(self, port, baud, firmware_file, callback=None):
+        files = self.get_firmware_files()
         ESPTOOL = self.get_esptool_path()
         
-        command = [
-            ESPTOOL,
-            "--chip", "esp32",
-            "--port", port,
-            "--baud", str(baud),
-            "--before", "default-reset",
-            "--after", "hard-reset",
-            "write-flash",
-            "-z",
-            "--flash-mode", "dio",
-            "--flash-freq", "80m",
-            "--flash-size", "4MB",
-            "0x1000", str(self.bootloader),
-            "0x8000", str(self.partitions_table),
-            "0xe000", str(self.boot_app0),
-            "0x10000", str(firmware_file)
+        if self.chip == "esp32":
 
-        ]
+            command = [
+                ESPTOOL,
+                "--chip", self.chip,
+                "--port", port,
+                "--baud", str(baud),
+                "--before", "default-reset",
+                "--after", "hard-reset",
+                "write-flash",
+                "-z",
+                "--flash-mode", "dio",
+                "--flash-freq", "80m",
+                "--flash-size", "4MB",
+                "0x1000", str(files["bootloader"]),
+                "0x8000", str(files["partition"]),
+                "0xe000", str(files["boot_app0"]),
+                "0x10000", str(firmware_file)
+            ]
+
+        elif self.chip == "esp32s3":
+
+            command = [
+                ESPTOOL,
+                "--chip", self.chip,
+                "--port", port,
+                "--baud", str(baud),
+                "--before", "default-reset",
+                "--after", "hard-reset",
+                "write-flash",
+                "-z",
+                "--flash-mode", "dio",
+                "--flash-freq", "80m",
+                "--flash-size", "4MB",
+                "0x0000", str(files["bootloader"]),
+                "0x8000", str(files["partition"]),
+                "0x10000", str(firmware_file)
+            ]
 
         return self.run_command(command, callback)    
 
@@ -219,9 +283,6 @@ class ESPToolManager:
             )
 
         path = os.path.join(base, "tools", "esptool", "esptool.exe")
-
-        print(path)
-        print(os.path.exists(path))
 
         return path
     

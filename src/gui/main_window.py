@@ -28,7 +28,8 @@ class MainWindow(QMainWindow):
         self.esptool = ESPToolManager()
 
         self.resize(500, 900)
-        self.setWindowTitle("ESP Firmware Studio V 1.0")
+        self.setWindowTitle("ESP Firmware Studio V 2.0")
+        self.setWindowIcon(QIcon("resources/icons/app.ico"))
         
         self.build_ui()
         self.operation_running = False
@@ -188,6 +189,7 @@ class MainWindow(QMainWindow):
         
         self.operation_running = True
         self.log_action_button.setText("Cancel Operation")
+        self.set_ui_busy(True)
 
         self.thread.start() 
         
@@ -229,6 +231,7 @@ class MainWindow(QMainWindow):
         
         self.operation_running = True
         self.log_action_button.setText("Cancel Operation")
+        self.set_ui_busy(True)
         
         self.thread.start()
         
@@ -255,7 +258,8 @@ class MainWindow(QMainWindow):
                         
     def operation_finished(self):
         self.operation_running = False
-        self.log_action_button.setText("Clear Log")    
+        self.log_action_button.setText("Clear Log") 
+        self.set_ui_busy(False)   
         
     def cancel_operation(self):
         self.add_log("Cancelling operation...")
@@ -282,6 +286,7 @@ class MainWindow(QMainWindow):
         
         self.operation_running = True
         self.log_action_button.setText("Cancel Operation")
+        self.set_ui_busy(True)
 
         self.thread.start()   
         
@@ -311,6 +316,7 @@ class MainWindow(QMainWindow):
 
         self.operation_running = True
         self.log_action_button.setText("Cancel Operation")
+        self.set_ui_busy(True)
 
         self.thread.start()    
         
@@ -329,6 +335,22 @@ class MainWindow(QMainWindow):
             # checkbox.setProperty("partition", partition)
             self.partition_boxes.append(checkbox)
             self.partition_layout.addWidget(checkbox)                
-                            
+    
+    def set_ui_busy(self, busy: bool):
+
+        controls = [
+            self.refresh_button,
+            self.port_combo,
+            self.baud_combo,
+            self.browse_button,
+            self.file_path,
+            self.write_button,
+            self.read_button,
+            self.analyze_button,
+            self.erase_button,
+        ]
+
+        for widget in controls:
+            widget.setEnabled(not busy)                    
                         
                     

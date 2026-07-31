@@ -2,6 +2,7 @@ from datetime import datetime
 from PySide6.QtGui import QIcon
 from PySide6.QtGui import QPixmap
 from PySide6.QtCore import QSize
+from PySide6.QtGui import QAction
 from PySide6.QtCore import QThread
 from PySide6.QtWidgets import QLabel
 from PySide6.QtWidgets import QWidget
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import QHBoxLayout
 from PySide6.QtWidgets import QMainWindow
 from PySide6.QtWidgets import QPushButton
 from PySide6.QtWidgets import QFileDialog
+from src.gui.about_dialog import AboutDialog
 from src.services.device_manager import DeviceManager
 from src.workers.firmware_worker import FirmwareWorker
 from src.core.esptool.esptool_manager import ESPToolManager
@@ -29,14 +31,27 @@ class MainWindow(QMainWindow):
 
         self.resize(500, 900)
         self.setWindowTitle("ESP Firmware Studio V 2.0")
-        self.setWindowIcon(QIcon("resources/icons/app.ico"))
+        self.setWindowIcon(QIcon(":/icons/app.ico"))
         
         self.build_ui()
+        self.about_action.triggered.connect(self.show_about)
         self.operation_running = False
         
         self.partition_boxes = []
-        
+    
+    def show_about(self):
+        dialog = AboutDialog(self)
+        dialog.exec()
+            
     def build_ui(self):
+        self.menu_bar = self.menuBar()
+        
+        self.file_menu = self.menu_bar.addMenu("File")
+        self.about_menu = self.menu_bar.addMenu("About")
+                
+        self.about_action = QAction("About ESP Firmware Studio", self)
+        self.about_menu.addAction(self.about_action)
+        
         self.central_widget = QWidget()
         self.setCentralWidget(self.central_widget)
         

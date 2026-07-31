@@ -1,20 +1,16 @@
 import sys
-from pathlib import Path
+import resources.resources_rc
 from PySide6.QtWidgets import QApplication
 from src.gui.main_window import MainWindow
+from PySide6.QtCore import QFile, QIODevice
 
 app = QApplication(sys.argv)
-if getattr(sys, "frozen", False):
-    base_path = Path(sys.executable).resolve().parent
-else:
-    base_path = Path(__file__).resolve().parent
 
-style_path = base_path / "resources" / "styles" / "dark_theme.qss"
-if style_path.exists():
-    with open(style_path, "r", encoding="utf-8") as f:
-        app.setStyleSheet(f.read())
-else:
-    print(f"Theme file not found: {style_path}")
+style_file = QFile(":/styles/dark_theme.qss")
+
+if style_file.open(QIODevice.ReadOnly | QIODevice.Text):
+    app.setStyleSheet(bytes(style_file.readAll()).decode("utf-8"))
+    style_file.close()
         
         
 window = MainWindow()

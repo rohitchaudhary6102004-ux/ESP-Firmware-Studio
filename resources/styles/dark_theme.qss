@@ -17,6 +17,75 @@ QLabel {
     font-family: "Segoe UI";
 }
 
+/* ===========================
+   Menu Bar
+   =========================== */
+
+QMenuBar {
+    background-color: #1A1D24;
+    color: #FFFFFF;
+    border: none;
+    padding: 3px;
+}
+
+QMenuBar::item {
+    background-color: transparent;
+    color: #FFFFFF;
+    padding: 6px 10px;
+}
+
+QMenuBar::item:selected {
+    background-color: #2B303B;
+    color: #58B6FF;
+    border-radius: 5px;
+}
+
+QMenuBar::item:pressed {
+    background-color: #323949;
+}
+
+
+/* ===========================
+   Menu Popup
+   =========================== */
+
+QMenu {
+    background-color: #22262E;
+    color: #FFFFFF;
+    border: 1px solid #404654;
+    padding: 5px;
+}
+
+QMenu::item {
+    color: #FFFFFF;
+    padding: 6px 20px;
+}
+
+QMenu::item:selected {
+    background-color: #2B303B;
+    color: #58B6FF;
+}
+
+
+/* ===========================
+   Operation Log
+   =========================== */
+
+QTextEdit {
+    background-color: #11151B;
+    color: #E6EDF3;
+
+    border: 1px solid #30363D;
+    border-radius: 8px;
+
+    padding: 6px;
+
+    font-family: "Consolas";
+    font-size: 10pt;
+
+    selection-background-color: #2F81F7;
+    selection-color: #FFFFFF;
+}
 
 /* ---------- GroupBox ---------- */
 
@@ -483,4 +552,47 @@ QPushButton#clearButton:hover {
 QPushButton#clearButton:pressed {
 
     background-color: #232830;
+}
+
+/* ===========================
+   About Dialog
+   =========================== */
+
+QDialog {
+    background-color: #1A1D24;
+    color: #ECECEC;
+}
+
+QDialog QLabel {
+    background-color: transparent;
+}
+
+/* ---------- ComboBox Dropdown List ---------- */
+
+QComboBox QAbstractItemView {
+    background-color: #2C313C;
+    color: #FFFFFF;
+
+    border: 1px solid #4A5568;
+    outline: none;
+
+    selection-background-color: #364153;
+    selection-color: #FFFFFF;
+
+    padding: 4px;
+}
+
+QComboBox QAbstractItemView::item {
+    min-height: 30px;
+    padding-left: 8px;
+}
+
+QComboBox QAbstractItemView::item:hover {
+    background-color: #364153;
+    color: #58A6FF;
+}
+
+QComboBox QAbstractItemView::item:selected {
+    background-color: #364153;
+    color: #58A6FF;
 }
